@@ -1,0 +1,17 @@
+{
+  "name": "interview-assistant",
+  "version": "1.0.0",
+  "description": "千人千面AI模拟面试插件（面试助手） - DeepSeek Harness 自定义插件",
+  "main": "index.html",
+  "files": [
+    "manifest.json",
+    "index.html",
+    "harness-bridge.js"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "plugin",
+    "interview-assistant"
+  ],
+  "license": "MIT"
+}

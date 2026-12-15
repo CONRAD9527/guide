@@ -1,0 +1,27 @@
+{
+  "manifest_version": 1,
+  "id": "com.custom.interview-assistant",
+  "name": "面试助手",
+  "version": "1.0.0",
+  "description": "千人千面AI模拟面试插件：支持简历/JD/面经解析、语音对练、风格化动态追问、实时单语转写记录与Markdown复盘报告导出。",
+  "author": "Custom Plugin Developer",
+  "entry": "index.html",
+  "preload": "harness-bridge.js",
+  "host_requirements": {
+    "platform": "deepseek-harness",
+    "min_version": "1.0.0"
+  },
+  "permissions": [
+    "audioCapture",
+    "speechSynthesis",
+    "storage",
+    "harness.models.list",
+    "harness.chat.completions"
+  ],
+  "ui": {
+    "default_width": 1180,
+    "default_height": 760,
+    "resizable": true,
+    "icon": "🎙️"
+  }
+}

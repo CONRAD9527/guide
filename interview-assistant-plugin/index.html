@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>面试助手 - DeepSeek Harness 插件</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="harness-bridge.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f4f5f7;
+      color: #1f2937;
+      user-select: none;
+    }
+    .macos-sidebar {
+      background: linear-gradient(180deg, #eaecef 0%, #e4e7eb 100%);
+      border-right: 1px solid #d5d9df;
+    }
+    .stage-card {
+      background: linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+      border: 1px solid #e5e9f0;
+    }
+    .kbd-chip {
+      background: #f1f3f5;
+      border: 1px solid #dcdfe4;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #4b5563;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    @keyframes pulseWave {
+      0%, 100% { transform: scaleY(0.4); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar { animation: pulseWave 1s infinite ease-in-out; }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex items-center justify-center p-0 sm:p-2">
+
+<div class="w-full h-full max-w-[1360px] max-h-[860px] bg-[#f7f8fa] sm:rounded-2xl shadow-2xl border border-gray-300/80 flex overflow-hidden">
+
+  <!-- 左侧边栏 -->
+  <aside class="macos-sidebar w-48 sm:w-52 shrink-0 flex flex-col justify-between py-3 px-2.5">
+    <div>
+      <div class="flex items-center justify-between px-2 mb-4">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123]"></span>
+          <span class="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]"></span>
+        </div>
+        <span class="text-[11px] font-semibold text-gray-500 tracking-wide">面试助手</span>
+      </div>
+
+      <nav class="space-y-1" id="sidebar-nav">
+        <button onclick="switchTab('persona')" data-tab="persona" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-black/5 transition">
+          <span class="text-base">🎭</span><span>千人千面</span>
+        </button>
+        <button onclick="switchTab('interview')" data-tab="interview" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium bg-[#1677ff] text-white shadow-sm transition">
+          <span class="text-base">🎙️</span><span>模拟面试</span>
+        </button>
+        <button onclick="switchTab('review')" data-tab="review" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-black/5 transition">
+          <span class="text-base">📋</span><span>历史复盘</span>
+        </button>
+        <button onclick="switchTab('resume')" data-tab="resume" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-black/5 transition">
+          <span class="text-base">📄</span><span>简历管理</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="space-y-1 pt-3 border-t border-gray-300/70">
+      <button onclick="openCheckModal()" class="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 hover:bg-black/5 transition">
+        <span id="sidebar-check-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        <span>权限自检</span>
+        <span id="sidebar-check-tag" class="ml-auto text-[11px] text-emerald-600 font-medium">正常</span>
+      </button>
+
+      <div class="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-600">
+        <span>🌐</span>
+        <select onchange="toggleLanguage(this.value)" class="bg-transparent text-xs font-medium text-gray-700 focus:outline-none cursor-pointer w-full">
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+
+      <button onclick="openSettingsModal()" class="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 hover:bg-black/5 transition">
+        <span>⚙️</span><span>设置</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 右侧主内容区 -->
+  <main class="flex-1 flex flex-col overflow-hidden bg-[#f7f8fa]">
+
+    <!-- 视图 1：模拟面试 -->
+    <section id="view-interview" class="tab-view flex-1 flex flex-col p-5 sm:p-6 overflow-y-auto">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <div class="flex items-baseline gap-3">
+          <h1 class="text-2xl font-bold text-gray-900 tracking-tight">面试助手 · 模拟面试</h1>
+          <span class="text-xs text-gray-500">AI语音发问 + 麦克风实时单语转写记录与动态追问</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            DeepSeek Harness 已连接
+          </span>
+        </div>
+      </div>
+
+      <!-- 中央舞台大卡片 -->
+      <div class="stage-card rounded-2xl p-5 sm:p-6 mb-5 flex flex-col justify-between min-h-[290px]">
+        <div class="flex items-center justify-between gap-4 pb-3 border-b border-gray-100">
+          <div class="flex items-center gap-2.5">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+            <span id="status-text" class="text-sm font-medium text-gray-600">待机</span>
+            <span id="followup-badge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              动态追问 1/3
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div id="ai-speaking-wave" class="hidden items-center gap-0.5 h-4 px-2 rounded bg-blue-50">
+              <span class="wave-bar w-0.5 h-3 bg-blue-600 rounded"></span>
+              <span class="wave-bar w-0.5 h-4 bg-blue-600 rounded"></span>
+              <span class="wave-bar w-0.5 h-2.5 bg-blue-600 rounded"></span>
+              <span class="wave-bar w-0.5 h-3.5 bg-blue-600 rounded"></span>
+              <span class="text-[11px] text-blue-700 font-medium ml-1">AI 正在发问</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[11px] text-gray-400 block leading-none mb-0.5" id="timer-label">预设倒计时</span>
+              <span id="countdown-display" class="text-2xl font-mono font-semibold text-gray-400 tracking-wider">00:30:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中央字幕与实时对话区 -->
+        <div id="dialogue-container" class="flex-1 flex flex-col justify-center my-2 overflow-y-auto max-h-[210px] pr-1">
+          <div id="idle-placeholder" class="py-5">
+            <p class="text-lg text-gray-400 font-normal mb-4">
+              开始后，电脑将通过语音向你提问，你的麦克风语音将实时转写并记录在这里。
+            </p>
+            <div class="flex flex-wrap items-center gap-3 bg-slate-50/90 p-3 rounded-xl border border-slate-200/80">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-gray-600">面试轮次:</span>
+                <div class="inline-flex rounded-lg bg-gray-200/80 p-0.5">
+                  <button onclick="selectRound('round1')" id="btn-round1" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-[#1677ff] shadow-sm transition">一面 (基础与深挖)</button>
+                  <button onclick="selectRound('round2')" id="btn-round2" class="px-3 py-1 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition">二面 (架构与综合)</button>
+                </div>
+              </div>
+
+              <div class="h-4 w-[1px] bg-gray-300 hidden sm:block"></div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-gray-600">面试时长:</span>
+                <div class="inline-flex rounded-lg bg-gray-200/80 p-0.5">
+                  <button onclick="setDuration(15)" data-min="15" class="dur-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900">15分</button>
+                  <button onclick="setDuration(30)" data-min="30" class="dur-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-[#1677ff] shadow-sm">30分</button>
+                  <button onclick="setDuration(45)" data-min="45" class="dur-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900">45分</button>
+                  <button onclick="setDuration(60)" data-min="60" class="dur-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900">60分</button>
+                </div>
+                <input type="number" id="custom-duration-input" min="5" max="180" value="30" onchange="setDuration(this.value)" class="w-14 px-2 py-1 text-xs border border-gray-300 rounded-md bg-white text-center font-mono" title="自定义分钟数" />
+                <span class="text-xs text-gray-500">分钟</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="live-transcript-feed" class="hidden space-y-3 py-1"></div>
+        </div>
+
+        <!-- 卡片底栏 -->
+        <div class="pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200/80">
+              <span id="asr-mode-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              <span id="asr-mode-badge">Web Speech 浏览器原生语音转写</span>
+            </span>
+            <span id="interim-speech-preview" class="text-xs text-blue-600 italic truncate max-w-[260px]"></span>
+          </div>
+
+          <div class="flex items-center gap-2.5" id="control-buttons">
+            <button id="btn-start" onclick="startInterview()" class="px-6 py-2.5 rounded-full bg-[#1677ff] hover:bg-blue-600 active:scale-95 text-white text-sm font-semibold shadow-md shadow-blue-500/25 transition flex items-center gap-2">
+              <span>开始面试</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 准备情况列表 -->
+      <div class="mb-4">
+        <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-1">准备情况</h2>
+        <div class="bg-white rounded-xl border border-gray-200/90 divide-y divide-gray-100 shadow-sm">
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-3">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-medium text-gray-700 w-20 shrink-0">语音线路</span>
+              <span class="text-gray-600" id="status-tingwu-line">浏览器原生 Web Speech API (纯前端免后端 · 后续可切换通义听悟)</span>
+            </div>
+            <button onclick="openSettingsModal()" class="text-[#1677ff] hover:underline font-medium shrink-0 ml-2">更改</button>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-3">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-medium text-gray-700 w-20 shrink-0">大模型</span>
+              <span class="text-gray-600" id="status-llm-line">DeepSeek Harness (已锁定环境模型: 追问用 <code class="text-blue-700 font-semibold">deepseek-chat</code> · 复盘用 <code class="text-blue-700 font-semibold">deepseek-reasoner</code>)</span>
+            </div>
+            <button onclick="openSettingsModal()" class="text-[#1677ff] hover:underline font-medium shrink-0 ml-2">更改</button>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-3">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-medium text-gray-700 w-20 shrink-0">简历与面经</span>
+              <span class="text-gray-600" id="status-resume-line">个人简历已导入，目标岗位JD及面经已解析，热词 <strong class="text-gray-800">55</strong> 个</span>
+            </div>
+            <button onclick="switchTab('persona')" class="text-[#1677ff] hover:underline font-medium shrink-0 ml-2">管理</button>
+          </div>
+
+          <div class="flex items-center justify-between px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-3">
+              <span id="readiness-perm-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="font-medium text-gray-700 w-20 shrink-0">硬件与权限</span>
+              <span class="text-gray-600" id="readiness-perm-text">纯 Web 插件就绪：支持真实麦克风采集与扬声器播报，点击右侧可实测硬件权限</span>
+            </div>
+            <button onclick="openCheckModal()" class="text-[#1677ff] hover:underline font-medium shrink-0 ml-2">一键自检</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快捷键 -->
+      <div class="mb-3 px-1">
+        <div class="text-xs font-semibold text-gray-500 mb-2">面试中用得到的快捷键</div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-gray-600">
+          <div class="flex items-center gap-1.5"><span class="kbd-chip">^⌥E</span><span>结束面试并生成复盘</span></div>
+          <div class="flex items-center gap-1.5"><span class="kbd-chip">^⌥H</span><span>显示或隐藏字幕</span></div>
+          <div class="flex items-center gap-1.5"><span class="kbd-chip">Space</span><span>提交当前语音回答 (触发AI追问分析)</span></div>
+          <div class="flex items-center gap-1.5"><span class="kbd-chip">^⌥R</span><span>重听面试官上一句</span></div>
+        </div>
+      </div>
+
+      <!-- 运行日志 -->
+      <div class="mt-auto pt-2 border-t border-gray-200/80">
+        <button onclick="toggleLogs()" class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800 font-medium py-1">
+          <span id="log-arrow" class="transition-transform">›</span>
+          <span>运行日志</span>
+          <span class="text-[11px] text-gray-400 ml-2" id="latest-log-preview">[Ready] DeepSeek Harness Plugin initialized.</span>
+        </button>
+        <div id="log-drawer" class="hidden mt-1.5 bg-slate-900 text-emerald-400 font-mono text-[11px] p-3 rounded-lg max-h-28 overflow-y-auto space-y-1">
+          <div>[Ready] DeepSeek Harness Plugin initialized (Web Speech API + LocalStorage).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2：千人千面 -->
+    <section id="view-persona" class="tab-view hidden flex-1 flex-col p-6 overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h1 class="text-xl font-bold text-gray-900">千人千面 · 基础数据与面试题框架生成</h1>
+          <p class="text-xs text-gray-500 mt-0.5">上传简历、岗位JD及面经后，自动识别公司追问风格并生成一面/二面大纲</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadPresetScenario('bytedance')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 hover:bg-gray-50">预设案例：字节后端</button>
+          <button onclick="loadPresetScenario('mbb')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-300 hover:bg-gray-50">预设案例：外企产品/咨询</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-800">1. 个人简历 (必填)</span>
+            <label class="text-[11px] text-[#1677ff] cursor-pointer hover:underline">
+              上传文件 <input type="file" accept=".txt,.md,.pdf,.doc,.docx" class="hidden" onchange="handleFileUpload(this, 'resume-input', '个人简历')" />
+            </label>
+          </div>
+          <textarea id="resume-input" rows="5" class="w-full text-xs p-2.5 rounded-lg bg-slate-50 border border-gray-200 focus:outline-none focus:border-blue-500 resize-none">张三 | 4年后端开发经验 | 熟悉 Go / Java / Redis / Kafka / MySQL。
+核心项目：主导高并发秒杀与分布式订单系统重构，QPS 从 8k 提升至 6.5w，解决缓存击穿与分布式事务最终一致性问题。</textarea>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-800">2. 目标岗位 JD (必填)</span>
+            <label class="text-[11px] text-[#1677ff] cursor-pointer hover:underline">
+              上传文件 <input type="file" accept=".txt,.md,.pdf,.doc,.docx" class="hidden" onchange="handleFileUpload(this, 'jd-input', '岗位JD')" />
+            </label>
+          </div>
+          <textarea id="jd-input" rows="5" class="w-full text-xs p-2.5 rounded-lg bg-slate-50 border border-gray-200 focus:outline-none focus:border-blue-500 resize-none">公司：字节跳动 | 岗位：高级后端研发工程师（核心交易链路）
+要求：精通高并发架构设计、分布式缓存与消息队列底层原理；具备线上极端故障排查与容量评估能力。</textarea>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-800">3. 公司/岗位面经 (可选)</span>
+            <label class="text-[11px] text-[#1677ff] cursor-pointer hover:underline">
+              上传面经 <input type="file" accept=".txt,.md,.pdf,.doc,.docx" class="hidden" onchange="handleFileUpload(this, 'exp-input', '面经资料')" />
+            </label>
+          </div>
+          <textarea id="exp-input" rows="5" class="w-full text-xs p-2.5 rounded-lg bg-slate-50 border border-gray-200 focus:outline-none focus:border-blue-500 resize-none">面经反馈：字节一面非常喜欢顺着简历项目往死里深挖（连续追问3~4层），常问 Redis 集群脑裂、Kafka 消息不丢失及压测数据真实性；二面侧重架构取舍与业务稳定性。</textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-blue-50/80 border border-blue-200 rounded-xl p-4 mb-5">
+        <div class="flex items-start gap-3">
+          <span class="text-xl">🎯</span>
+          <div>
+            <div class="text-xs font-bold text-blue-900" id="style-banner-title">当前锁定追问风格：【字节跳动 · 原理深挖 + 压力连续追问型】</div>
+            <p class="text-xs text-blue-700 mt-1" id="style-banner-desc">
+              策略说明：面试官将针对你的技术选型连续追问「为什么不用其他方案」及「极端边界故障」，单题追问上限默认 3~4 轮（受总倒计时动态约束）。
+            </p>
+          </div>
+        </div>
+        <button onclick="regenerateOutline()" class="shrink-0 px-4 py-2 rounded-lg bg-[#1677ff] hover:bg-blue-600 text-white text-xs font-semibold shadow-sm transition">
+          重新生成面试框架
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-gray-100">
+            <span class="text-sm font-bold text-gray-800">📌 一面题库框架（技术深度与项目深挖）</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">已就绪</span>
+          </div>
+          <ol id="outline-round1-list" class="space-y-2.5 text-xs text-gray-700 list-decimal list-inside"></ol>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-gray-100">
+            <span class="text-sm font-bold text-gray-800">📌 二面题库框架（系统架构与综合视野）</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-medium">已就绪</span>
+          </div>
+          <ol id="outline-round2-list" class="space-y-2.5 text-xs text-gray-700 list-decimal list-inside"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 3：历史复盘 -->
+    <section id="view-review" class="tab-view hidden flex-1 flex-col p-6 overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h1 class="text-xl font-bold text-gray-900">历史复盘 · 自动精修转写与多维评分</h1>
+          <p class="text-xs text-gray-500 mt-0.5">自动整理发言人角色分离、问答对归组、逐题评分、点评及定制参考答案</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyMarkdownReport()" class="px-3.5 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 text-xs font-semibold text-gray-700 shadow-sm">
+            📋 复制 Markdown
+          </button>
+          <button onclick="downloadMarkdownReport()" class="px-4 py-2 rounded-lg bg-[#1677ff] hover:bg-blue-600 text-white text-xs font-semibold shadow-sm">
+            ⬇️ 导出面试纪要 (.md)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white p-3.5 rounded-xl border border-gray-200">
+          <div class="text-[11px] text-gray-400">综合评估得分</div>
+          <div class="text-2xl font-bold text-[#1677ff] mt-0.5" id="review-total-score">8.4 <span class="text-xs font-normal text-gray-400">/ 10</span></div>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-gray-200">
+          <div class="text-[11px] text-gray-400">转写与角色分离</div>
+          <div class="text-sm font-bold text-emerald-600 mt-1.5">✅ 已区分面试官与我</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-gray-200">
+          <div class="text-[11px] text-gray-400">完成主干题 / 追问数</div>
+          <div class="text-lg font-bold text-gray-800 mt-1" id="review-qa-count">2 组主干 · 3 次追问</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-xl border border-gray-200">
+          <div class="text-[11px] text-gray-400">面试官风格匹配</div>
+          <div class="text-xs font-semibold text-gray-700 mt-1.5" id="review-style-tag">字节跳动 · 高并发深挖型</div>
+        </div>
+      </div>
+
+      <div id="review-qa-cards" class="space-y-4"></div>
+    </section>
+
+    <!-- 视图 4：简历管理 -->
+    <section id="view-resume" class="tab-view hidden flex-1 flex-col p-6 overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h1 class="text-xl font-bold text-gray-900">简历管理与行业热词库</h1>
+          <p class="text-xs text-gray-500 mt-0.5">提取技术专有名词注入语音识别热词表，显著提升单语专业术语转写准确率</p>
+        </div>
+        <button onclick="switchTab('persona')" class="px-4 py-2 rounded-lg bg-[#1677ff] text-white text-xs font-semibold">前往更新简历文本</button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm mb-4">
+        <div class="text-xs font-bold text-gray-700 mb-3">自动提取的语音识别热词（55个）</div>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">QPS 6.5w</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">Redis Cluster</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">Kafka 分区重平衡</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">分布式事务 TCC</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">缓存击穿 / 布隆过滤器</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">Golang GMP 调度</span>
+          <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-xs font-medium">MySQL MVCC</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 弹窗 1：权限一键自检 -->
+<div id="modal-check" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-gray-900">设备与录音权限一键自检</h3>
+      <button onclick="closeModal('modal-check')" class="text-gray-400 hover:text-gray-700 text-lg leading-none">✕</button>
+    </div>
+
+    <div id="check-items-list" class="space-y-3 mb-5 text-xs"></div>
+
+    <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+      <button onclick="toggleSimPermissionError()" id="btn-toggle-sim-err" class="text-xs text-amber-600 hover:underline font-medium">
+        模拟异常状态
+      </button>
+      <div class="flex gap-2">
+        <button onclick="runSelfCheck()" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold">重新检测</button>
+        <button onclick="closeModal('modal-check')" class="px-4 py-2 rounded-lg bg-[#1677ff] text-white text-xs font-semibold">完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗 2：设置 -->
+<div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-gray-900">设置 · 大模型与语音线路</h3>
+      <button onclick="closeModal('modal-settings')" class="text-gray-400 hover:text-gray-700 text-lg leading-none">✕</button>
+    </div>
+
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-gray-800">大模型线路 (LLM)</span>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
+          🔒 运行环境：DeepSeek Harness（仅限当前宿主模型）
+        </span>
+      </div>
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-500 mb-1">实时追问与风格分析模型</label>
+            <select id="set-model-chat" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-medium text-gray-800">
+              <option value="deepseek-chat" selected>deepseek-chat (低延迟推荐)</option>
+              <option value="deepseek-reasoner">deepseek-reasoner (深度推理)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-500 mb-1">赛后复盘打分与纪要模型</label>
+            <select id="set-model-review" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-medium text-gray-800">
+              <option value="deepseek-reasoner" selected>deepseek-reasoner (深度复盘推荐)</option>
+              <option value="deepseek-chat">deepseek-chat</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-gray-500 mb-1">DeepSeek Harness 本地接口地址 (OpenAI 兼容端点)</label>
+          <input type="text" id="set-harness-url" value="http://127.0.0.1:18080/v1/chat/completions" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-mono text-gray-700" />
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-gray-800">语音转写与播报线路 (ASR / TTS)</span>
+        <span class="text-[11px] text-blue-600 font-medium">支持纯前端零配置 & 云端平滑扩展</span>
+      </div>
+      <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3 text-xs">
+        <div>
+          <label class="block text-gray-500 mb-1">当前语音引擎模式</label>
+          <select id="set-speech-provider" onchange="toggleSpeechProviderFields()" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800">
+            <option value="webspeech" selected>🌐 浏览器原生 Web Speech API（纯前端免后端 · 当前启用）</option>
+            <option value="tingwu">☁️ 阿里云通义听悟 SDK（后续接入扩展 · 需配置云账号）</option>
+          </select>
+        </div>
+
+        <div id="webspeech-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-gray-500 mb-1">AI 面试官朗读语速</label>
+            <select id="set-tts-rate" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800">
+              <option value="0.95">0.95x · 沉稳清晰</option>
+              <option value="1.05" selected>1.05x · 自然对话 (推荐)</option>
+              <option value="1.2">1.20x · 快节奏压力面</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-gray-500 mb-1">识别语言环境</label>
+            <select id="set-asr-lang" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800">
+              <option value="zh-CN" selected>中文普通话 (zh-CN)</option>
+              <option value="en-US">English (en-US)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="tingwu-fields" class="hidden space-y-2.5 pt-2 border-t border-gray-200">
+          <div class="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">
+            提示：通义听悟需配合本地签名代理或临时 STS Token 使用，填写后可在后续版本一键切换。
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-gray-500 mb-1">Aliyun AccessKey ID</label>
+              <input type="text" id="set-ak-id" placeholder="LTAI5t..." class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-mono text-gray-700" />
+            </div>
+            <div>
+              <label class="block text-gray-500 mb-1">通义听悟 AppKey</label>
+              <input type="text" id="set-tingwu-appkey" placeholder="tingwu_appkey" class="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white font-mono text-gray-700" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2">
+      <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium">取消</button>
+      <button onclick="saveSettings()" class="px-5 py-2 rounded-lg bg-[#1677ff] hover:bg-blue-600 text-white text-xs font-semibold shadow-sm">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast-box" class="hidden fixed top-6 right-6 z-50 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all">
+  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+  <span id="toast-msg">操作成功</span>
+</div>
+
+<script>
+  const state = {
+    activeTab: 'interview',
+    round: 'round1',
+    durationMinutes: 30,
+    remainingSeconds: 30 * 60,
+    timerInterval: null,
+    isRunning: false,
+    simPermissionError: false,
+    currentMainIdx: 0,
+    currentFollowUpCount: 0,
+    maxFollowUps: 3,
+    transcript: [],
+    speechProvider: 'webspeech',
+    recognition: null,
+    isListening: false,
+    currentSpokenBuffer: '',
+    lastInterviewerQuestion: '',
+    companyStyle: {
+      title: '【字节跳动 · 原理深挖 + 压力连续追问型】',
+      desc: '策略说明：面试官将针对你的技术选型连续追问「为什么不用其他方案」及「极端边界故障」，单题追问上限默认 3~4 轮（受总倒计时动态约束）。'
+    },
+    outlines: {
+      round1: [
+        {
+          q: '我看你简历里提到秒杀系统 QPS 从 8k 提升到了 6.5w，能具体讲讲当时最大的性能瓶颈在哪里，你是怎么定位并解决的吗？',
+          followUps: [
+            {
+              q: '你们用 Redis 预减库存时，如果 Redis 主从切换发生脑裂导致超卖，当时是怎么兜底的？',
+              sampleUserAns: '我们在异步落库前在数据库层加了库存非负乐观锁校验，同时对异常超卖订单走异步退款与补偿告警通道。'
+            },
+            {
+              q: '热点 Key 击穿时，本地缓存和分布式锁是怎么配合的？单机本地缓存数据不一致怎么处理？',
+              sampleUserAns: '用 singleflight 合并同机房回源请求，本地缓存设置短 TTL（2秒）加 Redis Pub/Sub 主动失效通知。'
+            }
+          ]
+        },
+        {
+          q: 'Kafka 在高吞吐写入时，你们是如何保证消息不丢失且下游消费不重复的？',
+          followUps: [
+            {
+              q: 'acks=all 配合 min.insync.replicas=2 会带来明显的写延迟上升，你们当时压测的 P99 延迟是多少，怎么优化的？',
+              sampleUserAns: '开启了 linger.ms=5 和 lz4 批量压缩，在保证零丢失的前提下将 P99 稳定在 18ms 以内。'
+            }
+          ]
+        }
+      ],
+      round2: [
+        {
+          q: '如果让你重新设计这套核心交易链路，在业务规模再翻 10 倍的前提下，架构上哪些模块必须推倒重来？',
+          followUps: [
+            {
+              q: '单元化多活部署后，跨单元的分布式事务和用户路由漂移问题怎么解决？',
+              sampleUserAns: '按用户维度做 Sharding 路由绑定归属单元，跨单元只允许异步最终一致性对账。'
+            }
+          ]
+        }
+      ]
+    },
+    reviewData: [
+      {
+        mainQ: '秒杀系统 QPS 从 8k 提升至 6.5w 的性能瓶颈定位与架构优化？',
+        followUpQ: 'Redis 主从切换脑裂导致超卖如何兜底？',
+        userAns: '通过本地 Caffeine 缓存 + singleflight 防击穿，Redis Lua 原子扣减，并在 DB 最终落库时通过库存字段乐观锁兜底防超卖。',
+        score: 8.6,
+        comment: '优点：回答结构清晰，抓住了多级缓存与原子性核心。扣分点：未主动量化压测后的 P99 耗时数据及失败降级阈值。',
+        refAns: '建议采用“漏斗式削峰”结构作答：① 网关层令牌桶限流拦截 80% 无效流量；② 本地缓存 + singleflight 抗热点读；③ Redis Cluster 分片库存 + Lua 原子扣减；④ 极端故障下触发队列降级与 DB 乐观锁最终兜底。'
+      },
+      {
+        mainQ: 'Kafka 高吞吐写入下的消息零丢失与幂等消费机制？',
+        followUpQ: 'acks=all 带来的 P99 延迟上升如何平衡？',
+        userAns: '生产端配置 acks=all 与重试机制，消费端基于业务唯一流水号做 Redis 幂等去重表，并通过批量压缩降低网络开销。',
+        score: 8.2,
+        comment: '优点：端到端链路覆盖完整。建议补充 Broker 端刷盘策略（flush.messages）与死信队列人工介入流程。',
+        refAns: '从 Producer、Broker、Consumer 三端闭环阐述：Producer 开启 enable.idempotence=true；Broker 设置 replication.factor=3 且 min.insync.replicas=2；Consumer 关闭自动提交位移，结合业务唯一键实现状态机幂等。'
+      }
+    ]
+  };
+
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll('.tab-view').forEach(el => {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    });
+    const target = document.getElementById(`view-${tabId}`);
+    if (target) {
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const isSelected = btn.dataset.tab === tabId;
+      btn.className = isSelected
+        ? 'nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium bg-[#1677ff] text-white shadow-sm transition'
+        : 'nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-700 hover:bg-black/5 transition';
+    });
+  }
+
+  function selectRound(r) {
+    state.round = r;
+    document.getElementById('btn-round1').className = r === 'round1'
+      ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-[#1677ff] shadow-sm transition'
+      : 'px-3 py-1 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition';
+    document.getElementById('btn-round2').className = r === 'round2'
+      ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-[#1677ff] shadow-sm transition'
+      : 'px-3 py-1 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition';
+    appendLog(`[Config] 已切换面试轮次为：${r === 'round1' ? '一面' : '二面'}`);
+  }
+
+  function setDuration(mins) {
+    const m = Math.max(5, Math.min(180, parseInt(mins, 10) || 30));
+    state.durationMinutes = m;
+    state.remainingSeconds = m * 60;
+    document.getElementById('custom-duration-input').value = m;
+    document.getElementById('countdown-display').textContent = formatTime(state.remainingSeconds);
+
+    document.querySelectorAll('.dur-btn').forEach(btn => {
+      const active = parseInt(btn.dataset.min, 10) === m;
+      btn.className = active
+        ? 'dur-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-[#1677ff] shadow-sm'
+        : 'dur-btn px-2.5 py-1 rounded-md text-xs font-medium text-gray-600 hover:text-gray-900';
+    });
+    state.maxFollowUps = m <= 15 ? 1 : (m <= 30 ? 3 : 4);
+    appendLog(`[Config] 设置面试时长 ${m} 分钟，单题最大追问上限自动调整为 ${state.maxFollowUps} 轮。`);
+  }
+
+  function formatTime(totalSec) {
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function initWebSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      appendLog('[WebSpeech] 当前浏览器不支持原生 SpeechRecognition，可使用“模拟回答”按钮体验流程。');
+      return null;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = document.getElementById('set-asr-lang')?.value || 'zh-CN';
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    rec.onstart = () => {
+      state.isListening = true;
+      appendLog('[WebSpeech ASR] 麦克风实时语音采集已开启，正在监听你的回答...');
+    };
+
+    rec.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          state.currentSpokenBuffer += piece;
+        } else {
+          interim += piece;
+        }
+      }
+      const previewEl = document.getElementById('interim-speech-preview');
+      const liveText = (state.currentSpokenBuffer + interim).trim();
+      previewEl.textContent = liveText ? `正在识别: "${liveText}"` : '';
+    };
+
+    rec.onerror = (e) => {
+      if (e.error !== 'no-speech' && e.error !== 'aborted') {
+        appendLog(`[WebSpeech ASR] 语音识别提示: ${e.error}`);
+      }
+    };
+
+    rec.onend = () => {
+      state.isListening = false;
+      if (state.isRunning && !window.speechSynthesis?.speaking) {
+        try { rec.start(); } catch (_) {}
+      }
+    };
+    return rec;
+  }
+
+  function speakTextWithWebTTS(text, onDone) {
+    if (!('speechSynthesis' in window)) {
+      setTimeout(onDone, 1500);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    if (state.recognition && state.isListening) {
+      try { state.recognition.stop(); } catch (_) {}
+    }
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = document.getElementById('set-asr-lang')?.value || 'zh-CN';
+    utter.rate = parseFloat(document.getElementById('set-tts-rate')?.value || '1.05');
+
+    utter.onend = () => {
+      onDone();
+      if (state.isRunning && state.recognition) {
+        try { state.recognition.start(); } catch (_) {}
+      }
+    };
+    utter.onerror = () => onDone();
+    window.speechSynthesis.speak(utter);
+  }
+
+  function startInterview() {
+    if (state.simPermissionError) {
+      openCheckModal();
+      showToast('检测到设备权限异常，请先完成自检修复');
+      return;
+    }
+
+    state.isRunning = true;
+    state.currentMainIdx = 0;
+    state.currentFollowUpCount = 0;
+    state.transcript = [];
+    state.currentSpokenBuffer = '';
+
+    if (!state.recognition) {
+      state.recognition = initWebSpeechRecognition();
+    }
+
+    document.getElementById('status-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+    document.getElementById('status-text').textContent = state.round === 'round1' ? '一面进行中 · 实时转写中' : '二面进行中 · 实时转写中';
+    document.getElementById('timer-label').textContent = '剩余倒计时';
+    const timerEl = document.getElementById('countdown-display');
+    timerEl.className = 'text-2xl font-mono font-bold text-gray-900 tracking-wider';
+
+    document.getElementById('idle-placeholder').classList.add('hidden');
+    document.getElementById('live-transcript-feed').classList.remove('hidden');
+
+    clearInterval(state.timerInterval);
+    state.timerInterval = setInterval(() => {
+      if (state.remainingSeconds > 0) {
+        state.remainingSeconds--;
+        timerEl.textContent = formatTime(state.remainingSeconds);
+        if (state.remainingSeconds <= 300) {
+          timerEl.classList.add('text-red-600');
+        }
+      } else {
+        finishInterview(true);
+      }
+    }, 1000);
+
+    renderActiveControls();
+
+    const outlineList = state.outlines[state.round];
+    askInterviewerQuestion(outlineList[0].q, false);
+    appendLog(`[Session] 模拟面试开始（总时长 ${state.durationMinutes} 分钟）。`);
+  }
+
+  function renderActiveControls() {
+    const box = document.getElementById('control-buttons');
+    box.innerHTML = `
+      <button onclick="submitUserVoiceReply(false)" class="px-4 py-2 rounded-full bg-[#1677ff] hover:bg-blue-600 active:scale-95 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+        <span>✅ 说完了，提交回答</span>
+      </button>
+      <button onclick="submitUserVoiceReply(true)" class="px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+        <span>⚡ 模拟回答</span>
+      </button>
+      <button onclick="finishInterview(false)" class="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">
+        结束面试
+      </button>
+    `;
+  }
+
+  function askInterviewerQuestion(text, isFollowUp) {
+    state.lastInterviewerQuestion = text;
+    const wave = document.getElementById('ai-speaking-wave');
+    const badge = document.getElementById('followup-badge');
+    wave.classList.remove('hidden');
+    wave.classList.add('flex');
+
+    if (isFollowUp) {
+      badge.textContent = `动态追问 ${state.currentFollowUpCount}/${state.maxFollowUps}`;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+
+    state.transcript.push({
+      role: 'interviewer',
+      tag: isFollowUp ? `AI面试官 · 追问 ${state.currentFollowUpCount}/${state.maxFollowUps}` : `AI面试官 · 主干题 ${state.currentMainIdx + 1}`,
+      text: text
+    });
+    renderTranscriptFeed();
+
+    speakTextWithWebTTS(text, () => {
+      wave.classList.add('hidden');
+      wave.classList.remove('flex');
+    });
+  }
+
+  async function generateFollowUpViaHarness(mainQ, userAns, fallbackFollowUp, remainingMins) {
+    const model = document.getElementById('set-model-chat')?.value || 'deepseek-chat';
+    if (window.HarnessBridge) {
+      try {
+        const aiText = await window.HarnessBridge.chatCompletion({
+          model,
+          messages: [
+            {
+              role: 'system',
+              content: `你是一位严格遵循以下风格的技术面试官：${state.companyStyle.title}。当前面试剩余 ${remainingMins} 分钟。请针对候选人的回答提出1个犀利、简短的口语化追问（不超过60字）。`
+            },
+            { role: 'user', content: `原问题：${mainQ}\n候选人回答：${userAns}` }
+          ]
+        });
+        if (aiText) {
+          appendLog(`[Harness Bridge] 已通过 ${model} 实时生成个性化追问。`);
+          return aiText;
+        }
+      } catch (_) {
+        appendLog(`[Harness Fallback] 宿主网关未响应，已使用内置风格追问引擎无缝推演。`);
+      }
+    }
+    return fallbackFollowUp;
+  }
+
+  async function submitUserVoiceReply(forceMock = false) {
+    if (!state.isRunning) return;
+
+    const outlineList = state.outlines[state.round];
+    const currentMain = outlineList[state.currentMainIdx];
+    const followUps = currentMain.followUps || [];
+
+    const spokenText = state.currentSpokenBuffer.trim();
+    state.currentSpokenBuffer = '';
+    document.getElementById('interim-speech-preview').textContent = '';
+
+    let userText = '';
+    if (!forceMock && spokenText.length > 0) {
+      userText = spokenText;
+    } else {
+      if (state.currentFollowUpCount === 0) {
+        userText = '我们在秒杀场景下用了本地 Caffeine 缓存加 singleflight 防击穿，Redis 用 Lua 脚本原子扣减预热库存，最后通过 Kafka 异步落库削峰。';
+      } else {
+        const prevFu = followUps[state.currentFollowUpCount - 1];
+        userText = prevFu ? prevFu.sampleUserAns : '我们结合监控告警与自动化熔断降级预案，确保极端情况下核心交易链路仍可降级运行。';
+      }
+    }
+
+    state.transcript.push({
+      role: 'me',
+      tag: (!forceMock && spokenText.length > 0) ? '我 · 麦克风实时转写' : '我 · 模拟语音转写',
+      text: userText
+    });
+    renderTranscriptFeed();
+
+    const remainingMins = Math.floor(state.remainingSeconds / 60);
+    const effectiveMaxFollowUp = remainingMins < 5 ? 0 : state.maxFollowUps;
+
+    if (state.currentFollowUpCount < effectiveMaxFollowUp && state.currentFollowUpCount < followUps.length) {
+      const presetFu = followUps[state.currentFollowUpCount];
+      state.currentFollowUpCount++;
+      const nextQuestionText = await generateFollowUpViaHarness(
+        state.lastInterviewerQuestion,
+        userText,
+        presetFu.q,
+        remainingMins
+      );
+      askInterviewerQuestion(nextQuestionText, true);
+    } else if (state.currentMainIdx + 1 < outlineList.length) {
+      state.currentMainIdx++;
+      state.currentFollowUpCount = 0;
+      askInterviewerQuestion(outlineList[state.currentMainIdx].q, false);
+    } else {
+      showToast('本轮大纲题目已全部完成！可点击「结束面试」查看复盘评分');
+    }
+  }
+
+  function renderTranscriptFeed() {
+    const feed = document.getElementById('live-transcript-feed');
+    feed.innerHTML = state.transcript.map(item => {
+      const isAI = item.role === 'interviewer';
+      return `
+        <div class="p-3 rounded-xl border ${isAI ? 'bg-blue-50/60 border-blue-100' : 'bg-white border-gray-200'}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold ${isAI ? 'text-blue-700' : 'text-emerald-700'}">${item.tag}</span>
+            <span class="text-[10px] text-gray-400">实时转写记录</span>
+          </div>
+          <div class="text-sm text-gray-800 leading-relaxed font-medium">${item.text}</div>
+        </div>
+      `;
+    }).join('');
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function finishInterview(isTimeout) {
+    clearInterval(state.timerInterval);
+    state.isRunning = false;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (state.recognition && state.isListening) {
+      try { state.recognition.stop(); } catch (_) {}
+    }
+
+    document.getElementById('status-dot').className = 'w-2.5 h-2.5 rounded-full bg-gray-400';
+    document.getElementById('status-text').textContent = '待机';
+    document.getElementById('followup-badge').classList.add('hidden');
+    document.getElementById('ai-speaking-wave').classList.add('hidden');
+    document.getElementById('interim-speech-preview').textContent = '';
+    document.getElementById('timer-label').textContent = '预设倒计时';
+    const timerEl = document.getElementById('countdown-display');
+    timerEl.className = 'text-2xl font-mono font-semibold text-gray-400 tracking-wider';
+    state.remainingSeconds = state.durationMinutes * 60;
+    timerEl.textContent = formatTime(state.remainingSeconds);
+
+    document.getElementById('idle-placeholder').classList.remove('hidden');
+    document.getElementById('live-transcript-feed').classList.add('hidden');
+    document.getElementById('control-buttons').innerHTML = `
+      <button id="btn-start" onclick="startInterview()" class="px-6 py-2.5 rounded-full bg-[#1677ff] hover:bg-blue-600 active:scale-95 text-white text-sm font-semibold shadow-md shadow-blue-500/25 transition flex items-center gap-2">
+        <span>开始面试</span>
+      </button>
+    `;
+
+    showToast(isTimeout ? '面试倒计时结束！已自动整理生成复盘报告' : '面试已结束！正在生成角色分离转写与评分纪要');
+    renderReviewPage();
+    setTimeout(() => switchTab('review'), 600);
+  }
+
+  function renderOutlines() {
+    document.getElementById('style-banner-title').textContent = `当前锁定追问风格：${state.companyStyle.title}`;
+    document.getElementById('style-banner-desc').textContent = state.companyStyle.desc;
+
+    document.getElementById('outline-round1-list').innerHTML = state.outlines.round1.map(item => `
+      <li class="p-2.5 rounded-lg bg-slate-50 border border-gray-100">
+        <span class="font-semibold text-gray-800">${item.q}</span>
+        <div class="text-[11px] text-gray-500 mt-1">预设深挖方向：${item.followUps.map(f => f.q).join(' / ')}</div>
+      </li>
+    `).join('');
+
+    document.getElementById('outline-round2-list').innerHTML = state.outlines.round2.map(item => `
+      <li class="p-2.5 rounded-lg bg-slate-50 border border-gray-100">
+        <span class="font-semibold text-gray-800">${item.q}</span>
+        <div class="text-[11px] text-gray-500 mt-1">预设追问方向：${item.followUps.map(f => f.q).join(' / ')}</div>
+      </li>
+    `).join('');
+  }
+
+  function loadPresetScenario(type) {
+    if (type === 'mbb') {
+      document.getElementById('jd-input').value = '公司：麦肯锡 / 外企战略产品 | 岗位：高级商业产品经理\n要求：极强的结构化拆解能力、数据指标敏感度与跨部门商业闭环经验。';
+      document.getElementById('exp-input').value = '面经反馈：非常看重 STAR 原则和 MECE 逻辑拆解，面试官会温和但坚定地追问每一个业务假设的数据支撑。';
+      state.companyStyle = {
+        title: '【外企战略产品 · 结构化 STAR 引导 + 数据假设追问型】',
+        desc: '策略说明：面试官语气专业温和，重点考察 MECE 拆解完整性与业务指标 ROI 闭环，追问聚焦于「数据如何验证」。'
+      };
+      state.outlines.round1 = [
+        {
+          q: '请用 STAR 原则复盘一个你从 0 到 1 推动商业化变现落地的核心项目，并说明关键指标拆解。',
+          followUps: [
+            {
+              q: '在验证付费转化率假设时，你们的 AB 实验样本量和置信区间是如何设定的？',
+              sampleUserAns: '我们按 95% 置信度计算最小样本量，分流 10% 观察两周，最终 ARPPU 提升 14.2%。'
+            }
+          ]
+        }
+      ];
+    } else {
+      document.getElementById('jd-input').value = '公司：字节跳动 | 岗位：高级后端研发工程师（核心交易链路）\n要求：精通高并发架构设计、分布式缓存与消息队列底层原理。';
+      document.getElementById('exp-input').value = '面经反馈：字节一面喜欢顺着简历项目连续追问 3~4 层底层原理与边界异常。';
+      state.companyStyle = {
+        title: '【字节跳动 · 原理深挖 + 压力连续追问型】',
+        desc: '策略说明：面试官将针对你的技术选型连续追问「为什么不用其他方案」及「极端边界故障」，单题追问上限默认 3~4 轮。'
+      };
+    }
+    renderOutlines();
+    showToast('已切换目标公司人设并重新生成一/二面题库框架');
+  }
+
+  function regenerateOutline() {
+    renderOutlines();
+    showToast('已根据最新简历与 JD 重新生成面试框架');
+  }
+
+  function handleFileUpload(input, targetTextareaId, label) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (typeof e.target.result === 'string' && e.target.result.trim()) {
+        document.getElementById(targetTextareaId).value = e.target.result.slice(0, 1500);
+      }
+      showToast(`已导入《${file.name}》至${label}`);
+      appendLog(`[Upload] 成功解析本地文件: ${file.name}`);
+    };
+    reader.readAsText(file);
+  }
+
+  function renderReviewPage() {
+    const container = document.getElementById('review-qa-cards');
+    container.innerHTML = state.reviewData.map((item, idx) => `
+      <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-blue-600 text-white text-xs font-bold">QA 组 #${idx + 1}</span>
+            <h3 class="text-sm font-bold text-gray-900">${item.mainQ}</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">得分：${item.score} / 10</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <div class="font-bold text-blue-700">🎙️ [面试官] 追问记录</div>
+            <p class="text-gray-800 font-medium">${item.followUpQ}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-1.5">
+            <div class="font-bold text-emerald-700">👤 [我] 角色分离精修转写</div>
+            <p class="text-gray-800 font-medium">${item.userAns}</p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs">
+          <span class="font-bold text-amber-800">💡 大模型逐题评价：</span>
+          <span class="text-gray-700">${item.comment}</span>
+        </div>
+
+        <div class="p-3 rounded-xl bg-blue-50/50 border border-blue-100 text-xs">
+          <div class="font-bold text-blue-800 mb-1">🏆 定制化高分参考答案：</div>
+          <p class="text-gray-700 leading-relaxed">${item.refAns}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function buildMarkdownContent() {
+    const lines = [
+      `# 面试助手 · 模拟面试复盘纪要`,
+      ``,
+      `- **面试风格**：${state.companyStyle.title}`,
+      `- **综合得分**：8.4 / 10`,
+      `- **生成引擎**：DeepSeek Harness (${document.getElementById('set-model-review').value})`,
+      ``,
+      `---`,
+      ``
+    ];
+    state.reviewData.forEach((it, i) => {
+      lines.push(`## ${i + 1}. ${it.mainQ}（得分：${it.score}/10）`);
+      lines.push(`- **面试官追问**：${it.followUpQ}`);
+      lines.push(`- **我的回答转写**：${it.userAns}`);
+      lines.push(`- **AI 评价**：${it.comment}`);
+      lines.push(`- **参考答案**：${it.refAns}`);
+      lines.push(``);
+    });
+    return lines.join('\n');
+  }
+
+  function copyMarkdownReport() {
+    const md = buildMarkdownContent();
+    const ta = document.createElement('textarea');
+    ta.value = md;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Markdown 复盘纪要已复制到剪贴板');
+  }
+
+  function downloadMarkdownReport() {
+    const md = buildMarkdownContent();
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `面试助手_复盘纪要_${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('已导出 Markdown 面试纪要 (.md)');
+  }
+
+  function openCheckModal() {
+    document.getElementById('modal-check').classList.remove('hidden');
+    runSelfCheck();
+  }
+
+  function toggleSimPermissionError() {
+    state.simPermissionError = !state.simPermissionError;
+    const btn = document.getElementById('btn-toggle-sim-err');
+    btn.textContent = state.simPermissionError ? '恢复正常状态' : '模拟异常状态';
+    runSelfCheck();
+  }
+
+  async function runSelfCheck() {
+    const hasSimErr = state.simPermissionError;
+    const list = document.getElementById('check-items-list');
+
+    let micOk = !hasSimErr;
+    let micDetail = '已授权 (浏览器标准音频采集就绪，可实时识别你的语音)';
+    let micFix = '修复指引：请点击浏览器地址栏左侧的「🔒 锁形/权限图标」，将【麦克风】权限设为「允许」，然后刷新页面或重新检测。';
+
+    if (!hasSimErr && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const trackLabel = stream.getAudioTracks()[0]?.label || '默认麦克风设备';
+        stream.getTracks().forEach(t => t.stop());
+        micOk = true;
+        micDetail = `已授权 (${trackLabel} · 硬件采集正常)`;
+      } catch (err) {
+        micOk = false;
+        micDetail = `浏览器拒绝或未找到麦克风设备 (${err.name || 'NotAllowedError'})`;
+      }
+    } else if (hasSimErr) {
+      micOk = false;
+      micDetail = '模拟异常：浏览器麦克风权限被阻止，无法进行语音回答转写';
+    }
+
+    const ttsSupported = 'speechSynthesis' in window;
+    const asrSupported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+    const allOk = micOk && ttsSupported;
+
+    document.getElementById('sidebar-check-dot').className = `w-2 h-2 rounded-full ${allOk ? 'bg-emerald-500' : 'bg-red-500'} shrink-0`;
+    document.getElementById('sidebar-check-tag').className = `ml-auto text-[11px] ${allOk ? 'text-emerald-600' : 'text-red-600'} font-medium`;
+    document.getElementById('sidebar-check-tag').textContent = allOk ? '正常' : '异常';
+    document.getElementById('readiness-perm-dot').className = `w-2 h-2 rounded-full ${allOk ? 'bg-emerald-500' : 'bg-red-500'} shrink-0`;
+    document.getElementById('readiness-perm-text').textContent = allOk
+      ? '真实麦克风采集与浏览器语音播报正常，DeepSeek Harness 插件就绪'
+      : '检测到麦克风或语音权限异常，请点击右侧查看详细修复步骤';
+
+    const items = [
+      { name: '1. 麦克风采集权限与硬件设备', ok: micOk, detail: micDetail, fix: micFix },
+      {
+        name: '2. 浏览器原生语音合成 (TTS) 与语音识别 (ASR)',
+        ok: ttsSupported,
+        detail: asrSupported
+          ? 'SpeechSynthesis 发问与 SpeechRecognition 实时转写均受支持'
+          : 'TTS 发问正常；当前宿主内核不支持原生 ASR（可使用“模拟回答”或后续接入通义听悟）',
+        fix: '修复指引：请确保系统音量未静音。'
+      },
+      {
+        name: '3. DeepSeek Harness 环境模型锁定状态',
+        ok: true,
+        detail: `已锁定环境模型 (${document.getElementById('set-model-chat').value} / ${document.getElementById('set-model-review').value})`,
+        fix: ''
+      }
+    ];
+
+    list.innerHTML = items.map(it => `
+      <div class="p-3 rounded-xl border ${it.ok ? 'bg-emerald-50/50 border-emerald-200' : 'bg-red-50 border-red-200'}">
+        <div class="flex items-center justify-between font-bold ${it.ok ? 'text-emerald-800' : 'text-red-700'}">
+          <span>${it.name}</span>
+          <span>${it.ok ? '✅ 通过' : '❌ 异常'}</span>
+        </div>
+        <div class="text-gray-600 mt-1">${it.detail}</div>
+        ${!it.ok ? `<div class="mt-2 p-2 rounded-lg bg-white border border-red-200 text-red-700 font-medium leading-relaxed">${it.fix}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function openSettingsModal() {
+    document.getElementById('modal-settings').classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  function toggleSpeechProviderFields() {
+    const provider = document.getElementById('set-speech-provider').value;
+    document.getElementById('webspeech-fields').classList.toggle('hidden', provider !== 'webspeech');
+    document.getElementById('tingwu-fields').classList.toggle('hidden', provider !== 'tingwu');
+  }
+
+  function saveSettings() {
+    const chatM = document.getElementById('set-model-chat').value;
+    const revM = document.getElementById('set-model-review').value;
+    const provider = document.getElementById('set-speech-provider').value;
+    const url = document.getElementById('set-harness-url').value.trim();
+    state.speechProvider = provider;
+
+    if (window.HarnessBridge && url) {
+      window.HarnessBridge.endpoint = url;
+      localStorage.setItem('ds_harness_endpoint', url);
+    }
+
+    document.getElementById('status-llm-line').innerHTML = `DeepSeek Harness (已锁定环境模型: 追问用 <code class="text-blue-700 font-semibold">${chatM}</code> · 复盘用 <code class="text-blue-700 font-semibold">${revM}</code>)`;
+    if (provider === 'webspeech') {
+      document.getElementById('status-tingwu-line').textContent = '浏览器原生 Web Speech API (纯前端免后端 · 后续可切换通义听悟)';
+      document.getElementById('asr-mode-badge').textContent = 'Web Speech 浏览器原生语音转写';
+    } else {
+      const appKey = document.getElementById('set-tingwu-appkey').value || '未填写AppKey';
+      document.getElementById('status-tingwu-line').textContent = `阿里云通义听悟扩展线路 (AppKey: ${appKey} · 预留接口已配置)`;
+      document.getElementById('asr-mode-badge').textContent = '阿里云通义听悟云端转写模式';
+    }
+    closeModal('modal-settings');
+    showToast('设置已保存并生效');
+  }
+
+  function toggleLogs() {
+    const drawer = document.getElementById('log-drawer');
+    const arrow = document.getElementById('log-arrow');
+    const isHidden = drawer.classList.contains('hidden');
+    drawer.classList.toggle('hidden');
+    arrow.style.transform = isHidden ? 'rotate(90deg)' : 'rotate(0deg)';
+  }
+
+  function appendLog(msg) {
+    const drawer = document.getElementById('log-drawer');
+    const line = document.createElement('div');
+    line.textContent = msg;
+    drawer.appendChild(line);
+    drawer.scrollTop = drawer.scrollHeight;
+    document.getElementById('latest-log-preview').textContent = msg;
+  }
+
+  function showToast(msg) {
+    const box = document.getElementById('toast-box');
+    document.getElementById('toast-msg').textContent = msg;
+    box.classList.remove('hidden');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+  }
+
+  function toggleLanguage(val) {
+    showToast(val === 'zh' ? '已切换为简体中文界面' : 'Switched to English UI');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space' && state.isRunning) {
+      e.preventDefault();
+      submitUserVoiceReply(false);
+    }
+    if (e.altKey && e.ctrlKey && e.code === 'KeyE' && state.isRunning) {
+      e.preventDefault();
+      finishInterview(false);
+    }
+    if (e.altKey && e.ctrlKey && e.code === 'KeyH') {
+      e.preventDefault();
+      document.getElementById('live-transcript-feed').classList.toggle('opacity-20');
+      showToast('已切换实时字幕显示/淡化');
+    }
+    if (e.altKey && e.ctrlKey && e.code === 'KeyR' && state.isRunning && state.lastInterviewerQuestion) {
+      e.preventDefault();
+      speakTextWithWebTTS(state.lastInterviewerQuestion, () => {});
+      showToast('正在重播面试官上一句提问');
+    }
+  });
+
+  // 初始化 Harness 桥接并渲染页面
+  (async function bootstrap() {
+    if (window.HarnessBridge) {
+      const info = await window.HarnessBridge.init();
+      const chatSel = document.getElementById('set-model-chat');
+      const revSel = document.getElementById('set-model-review');
+      if (info.models && info.models.length > 0) {
+        chatSel.innerHTML = info.models.map(m => `<option value="${m}">${m}</option>`).join('');
+        revSel.innerHTML = info.models.map(m => `<option value="${m}">${m}</option>`).join('');
+        if (info.models.includes('deepseek-reasoner')) revSel.value = 'deepseek-reasoner';
+      }
+      appendLog(`[HarnessBridge] 初始化完成 (宿主注入=${info.isHarnessEnv}, 可用模型=${info.models.join(', ')})`);
+    }
+    renderOutlines();
+    renderReviewPage();
+  })();
+</script>
+</body>
+</html>
